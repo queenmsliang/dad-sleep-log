@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>爸爸的睡眠紀錄</title>
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef0f5;--card:#fff;--ink:#1d2433;--sub:#5d667a;--line:#d7dbe5;
+  --s1:#2f7a68;--s2:#b27a1c;--s3:#a23d52;--s1t:#dcf0ea;--s2t:#f6ebd3;--s3t:#f5dde2;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111622;--card:#1a2132;--ink:#e8ebf4;--sub:#9aa3b8;--line:#2c3550;
+  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#111622;--card:#1a2132;--ink:#e8ebf4;--sub:#9aa3b8;--line:#2c3550;
+  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px;line-height:1.35}
+.lead{color:var(--sub);margin:0 0 16px;font-size:.95rem}
+.alt{display:block;font-weight:400;font-size:.85em;color:var(--sub)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:1.05rem;margin:0 0 12px;line-height:1.4}
+label{display:block;font-size:.9rem;color:var(--sub);margin-bottom:6px}
+input[type=date],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:72px}
+.opts{display:grid;gap:10px;margin:16px 0}
+.opt{font:inherit;font-size:1.3rem;font-weight:700;text-align:left;padding:14px 18px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:64px;line-height:1.35}
+.opt .sm{display:block;font-size:.8rem;font-weight:400;color:var(--sub)}
+.opt .sm .alt{font-size:1em}
+.opt[data-v="1"][aria-pressed="true"]{border-color:var(--s1);background:var(--s1t)}
+.opt[data-v="2"][aria-pressed="true"]{border-color:var(--s2);background:var(--s2t)}
+.opt[data-v="3"][aria-pressed="true"]{border-color:var(--s3);background:var(--s3t)}
+.meds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.med{font:inherit;font-size:1.1rem;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px;line-height:1.3}
+.med[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.medtag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:0 8px;color:var(--sub)}
+.medtag .alt{display:inline;margin-left:6px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
+.save{width:100%;font:inherit;font-size:1.15rem;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:12px}
+.save .alt{color:inherit;opacity:.75}
+.save:disabled{opacity:.4;cursor:not-allowed}
+.msg{min-height:1.5em;margin:10px 0 0;color:var(--s1);font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat{border-radius:12px;padding:10px 4px}
+.stat b{display:block;font-size:1.6rem;line-height:1.2}
+.stat span{font-size:.85rem;line-height:1.3;display:block}
+.stat .alt{color:inherit;opacity:.8}
+.st1{background:var(--s1t);color:var(--s1)}.st2{background:var(--s2t);color:var(--s2)}.st3{background:var(--s3t);color:var(--s3)}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.dot{flex:none;font-weight:700;font-size:.85rem;line-height:1.35;border-radius:12px;padding:4px 12px;text-align:center;max-width:42%}
+.dot .alt{color:inherit;opacity:.85}
+.d1{background:var(--s1t);color:var(--s1)}.d2{background:var(--s2t);color:var(--s2)}.d3{background:var(--s3t);color:var(--s3)}
+.info{flex:1;min-width:0}
+.info .dt{font-weight:600}
+.info .nt{color:var(--sub);font-size:.9rem;overflow-wrap:anywhere}
+.del{flex:none;font:inherit;font-size:.85rem;color:var(--sub);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;line-height:1.3}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tools button{font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;line-height:1.3}
+.empty{color:var(--sub);margin:0}
+.note{color:var(--sub);font-size:.8rem;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1 data-i="title"></h1>
+  <p class="lead" data-i="lead"></p>
+
+  <section aria-labelledby="h-new">
+    <h2 id="h-new" data-i="hNew"></h2>
+    <label for="date" data-i="date"></label>
+    <input type="date" id="date">
+    <div class="opts" role="group">
+      <button class="opt" data-v="1" aria-pressed="false"><span data-i="o1"></span><span class="sm" data-i="o1s"></span></button>
+      <button class="opt" data-v="2" aria-pressed="false"><span data-i="o2"></span><span class="sm" data-i="o2s"></span></button>
+      <button class="opt" data-v="3" aria-pressed="false"><span data-i="o3"></span><span class="sm" data-i="o3s"></span></button>
+    </div>
+    <label id="medL" data-i="medL"></label>
+    <div class="meds" role="group" aria-labelledby="medL">
+      <button class="med" data-m="1" aria-pressed="false" data-i="m1"></button>
+      <button class="med" data-m="0" aria-pressed="false" data-i="m0"></button>
+    </div>
+    <label for="note" data-i="noteL"></label>
+    <textarea id="note"></textarea>
+    <button class="save" id="save" disabled data-i="save"></button>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <section aria-labelledby="h-sum">
+    <h2 id="h-sum" data-i="hSum"></h2>
+    <div class="stats">
+      <div class="stat st1"><b id="c1">0</b><span data-i="o1"></span></div>
+      <div class="stat st2"><b id="c2">0</b><span data-i="o2"></span></div>
+      <div class="stat st3"><b id="c3">0</b><span data-i="o3"></span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-list">
+    <h2 id="h-list" data-i="hList"></h2>
+    <div id="list"></div>
+    <div class="tools"><button id="copy" data-i="copy"></button></div>
+    <p class="note" data-i="store"></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY="dad-sleep-log",LKEY="dad-sleep-lang";
+  var D={
+    title:{zh:"爸爸的睡眠紀錄",en:"Dad’s Sleep Log"},
+    lead:{zh:"每天早上記一下昨晚的睡眠狀況。",en:"Log last night’s sleep each morning."},
+    hNew:{zh:"記錄昨晚",en:"Record last night"},
+    date:{zh:"晚上的日期",en:"Date of the night"},
+    o1:{zh:"有睡",en:"Slept"},
+    o1s:{zh:"大部分時間都睡著",en:"Slept most of the night"},
+    o2:{zh:"稍微睡",en:"Slept a little"},
+    o2s:{zh:"睡睡醒醒，只睡一點",en:"On and off, only a little"},
+    o3:{zh:"都沒有睡",en:"Did not sleep"},
+    o3s:{zh:"整晚沒有睡著",en:"Awake all night"},
+    noteL:{zh:"備註（選填）",en:"Notes (optional)"},
+    medL:{zh:"有沒有吃藥（選填）",en:"Medicine (optional)"},
+    m1:{zh:"有吃藥",en:"Took medicine"},
+    m0:{zh:"沒吃藥",en:"No medicine"},
+    ph:{zh:"例如：半夜起床兩次、吃了藥、咳嗽",en:"e.g. Up twice at night, took medicine, coughing"},
+    save:{zh:"儲存紀錄",en:"Save record"},
+    saved:{zh:"已儲存。",en:"Saved."},
+    upd:{zh:"已更新這天的紀錄。",en:"Updated this day’s record."},
+    fail:{zh:"這個瀏覽器無法儲存，請改用一般瀏覽模式。",en:"This browser can’t save. Please use a normal (non-private) window."},
+    hSum:{zh:"最近 7 筆紀錄統計",en:"Last 7 records"},
+    hList:{zh:"所有紀錄",en:"All records"},
+    empty:{zh:"還沒有紀錄。選一個狀況，按「儲存紀錄」就會出現在這裡。",en:"No records yet. Pick an option and tap “Save record” to add one."},
+    del:{zh:"刪除",en:"Delete"},
+    del2:{zh:"再按一次刪除",en:"Tap again to delete"},
+    copy:{zh:"複製成文字",en:"Copy as text"},
+    copied:{zh:"已複製",en:"Copied"},
+    nocopy:{zh:"無法複製",en:"Can’t copy"},
+    none:{zh:"目前沒有紀錄",en:"No records yet"},
+    store:{zh:"紀錄只存在這支手機或這個瀏覽器裡。換裝置或清除瀏覽資料後會不見，需要時可以先複製保存。",en:"Records are stored only in this phone or browser. Switching devices or clearing browsing data erases them, so copy a backup now and then."}
+  };
+  var WD={zh:"日一二三四五六".split(""),en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]};
+  var data=[],sel=0,med=null,lang="zhen",lastMsg=null;
+  var $=function(id){return document.getElementById(id)};
+
+  function langs(){return lang==="zhen"?["zh","en"]:[lang]}
+  function T(k){return langs().map(function(l){return D[k][l]})}
+  function plain(k){return T(k).join(" / ")}
+  function setI(el,k){
+    var a=T(k);el.textContent="";
+    el.appendChild(document.createTextNode(a[0]));
+    if(a[1]){var s=document.createElement("span");s.className="alt";s.textContent=a[1];el.appendChild(s)}
+  }
+  function fmt(s){
+    var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),w=d.getDay(),l=langs()[0];
+    if(l==="en")return p[0]+"/"+p[1]+"/"+p[2]+" ("+WD.en[w]+")";
+    return p[0]+"/"+p[1]+"/"+p[2]+"（週"+WD.zh[w]+"）";
+  }
+
+  function load(){try{var r=localStorage.getItem(KEY);data=r?JSON.parse(r):[];if(!Array.isArray(data))data=[]}catch(e){data=[]}}
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function sorted(){return data.slice().sort(function(a,b){return a.date<b.date?1:-1})}
+
+  function applyLang(){
+    document.documentElement.lang={zh:"zh-Hant",en:"en",zhen:"zh-Hant"}[lang];
+    document.title=plain("title");
+    document.querySelectorAll("[data-i]").forEach(function(el){setI(el,el.dataset.i)});
+    $("note").placeholder=plain("ph");
+    $("msg").textContent=lastMsg?plain(lastMsg):"";
+    render();
+  }
+
+  function render(){
+    var s=sorted(),box=$("list");
+    box.innerHTML="";
+    if(!s.length){var p=document.createElement("p");p.className="empty";p.textContent=plain("empty");box.appendChild(p)}
+    s.forEach(function(r){
+      var row=document.createElement("div");row.className="row";
+      var dot=document.createElement("span");dot.className="dot d"+r.v;setI(dot,"o"+r.v);
+      var info=document.createElement("div");info.className="info";
+      var dt=document.createElement("div");dt.className="dt";dt.textContent=fmt(r.date);
+      info.appendChild(dt);
+      if(r.m===1||r.m===0){var mt=document.createElement("span");mt.className="medtag";setI(mt,r.m?"m1":"m0");info.appendChild(mt)}
+      if(r.note){var nt=document.createElement("div");nt.className="nt";nt.textContent=r.note;info.appendChild(nt)}
+      var del=document.createElement("button");del.className="del";setI(del,"del");
+      del.addEventListener("click",function(){
+        if(del.dataset.armed){data=data.filter(function(x){return x.date!==r.date});persist();render()}
+        else{del.dataset.armed="1";setI(del,"del2");setTimeout(function(){del.dataset.armed="";setI(del,"del")},3000)}
+      });
+      row.appendChild(dot);row.appendChild(info);row.appendChild(del);box.appendChild(row);
+    });
+    var c={1:0,2:0,3:0};s.slice(0,7).forEach(function(r){c[r.v]++});
+    $("c1").textContent=c[1];$("c2").textContent=c[2];$("c3").textContent=c[3];
+  }
+
+  function pick(v){
+    sel=v;
+    document.querySelectorAll(".opt").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.v===v))});
+    $("save").disabled=!(v&&$("date").value);
+  }
+  function pickMed(v){
+    med=v;
+    document.querySelectorAll(".med").forEach(function(b){b.setAttribute("aria-pressed",String(med!==null&&+b.dataset.m===med))});
+  }
+  function fillFromDate(){
+    var ex=data.filter(function(r){return r.date===$("date").value})[0];
+    if(ex){pick(ex.v);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
+  }
+
+  document.querySelectorAll(".opt").forEach(function(b){b.addEventListener("click",function(){pick(+b.dataset.v)})});
+  document.querySelectorAll(".med").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.m;pickMed(med===v?null:v)})});
+  $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
+  $("save").addEventListener("click",function(){
+    var d=$("date").value;if(!d||!sel)return;
+    var rec={date:d,v:sel,m:med,note:$("note").value.trim()};
+    var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0;
+    if(replaced)data[i]=rec;else data.push(rec);
+    var ok=persist();
+    lastMsg=ok?(replaced?"upd":"saved"):"fail";
+    $("msg").textContent=plain(lastMsg);
+    $("msg").style.color=ok?"":"var(--s3)";
+    render();
+  });
+  $("copy").addEventListener("click",function(){
+    var t=sorted().map(function(r){return fmt(r.date)+" "+plain("o"+r.v)+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
+    var b=$("copy");
+    function done(k){b.textContent=plain(k);setTimeout(function(){setI(b,"copy")},2000)}
+    if(!t){done("none");return}
+    try{navigator.clipboard.writeText(t).then(function(){done("copied")},function(){done("nocopy")})}catch(e){done("nocopy")}
+  });
+
+  load();
+  $("date").value=today();
+  fillFromDate();
+  applyLang();
+})();
+</script>
+</body>
+</html>
