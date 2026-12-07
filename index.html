@@ -40,6 +40,21 @@ textarea{resize:vertical;min-height:72px}
 .med[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
 .medtag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:0 8px;color:var(--sub)}
 .medtag .alt{display:inline;margin-left:6px}
+.rng{display:flex;gap:8px;margin:0 0 12px}
+.rng button{flex:1;font:inherit;font-size:.9rem;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;line-height:1.3;min-height:44px}
+.rng button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.rng .alt{color:inherit;opacity:.8}
+#chart svg{display:block;width:100%;height:auto}
+#chart .gl{stroke:var(--line);stroke-width:1}
+#chart .ay{font-size:12px;fill:var(--ink);font-weight:600}
+#chart .ay2{font-size:10px;fill:var(--sub)}
+#chart .ax{font-size:10px;fill:var(--sub)}
+#chart .ln{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#chart .gap{fill:none;stroke:var(--sub);stroke-width:1.5;stroke-dasharray:4 4}
+#chart .p1{fill:var(--s1)}#chart .p2{fill:var(--s2)}#chart .p3{fill:var(--s3)}
+#chart circle{stroke:var(--card);stroke-width:2}
+#chart .mk{fill:var(--ink)}
+.legend{font-size:.8rem;color:var(--sub);margin:8px 0 0}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
 .save{width:100%;font:inherit;font-size:1.15rem;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:12px}
 .save .alt{color:inherit;opacity:.75}
@@ -100,6 +115,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </div>
   </section>
 
+  <section aria-labelledby="h-chart">
+    <h2 id="h-chart" data-i="hChart"></h2>
+    <div class="rng" role="group">
+      <button data-r="7" data-i="r7"></button>
+      <button data-r="14" data-i="r14"></button>
+      <button data-r="30" data-i="r30"></button>
+    </div>
+    <div id="chart"></div>
+    <p class="legend" data-i="leg"></p>
+  </section>
+
   <section aria-labelledby="h-list">
     <h2 id="h-list" data-i="hList"></h2>
     <div id="list"></div>
@@ -126,6 +152,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     medL:{zh:"有沒有吃藥（選填）",en:"Medicine (optional)"},
     m1:{zh:"有吃藥",en:"Took medicine"},
     m0:{zh:"沒吃藥",en:"No medicine"},
+    hChart:{zh:"睡眠曲線圖",en:"Sleep trend"},
+    r7:{zh:"7 天",en:"7 days"},
+    r14:{zh:"14 天",en:"14 days"},
+    r30:{zh:"30 天",en:"30 days"},
+    leg:{zh:"黑色小方塊代表當天有吃藥；虛線代表中間幾天沒有紀錄。",en:"A small black square marks a day medicine was taken; a dashed line means days with no record."},
+    need:{zh:"這段期間還沒有紀錄。",en:"No records in this period."},
     ph:{zh:"例如：半夜起床兩次、吃了藥、咳嗽",en:"e.g. Up twice at night, took medicine, coughing"},
     save:{zh:"儲存紀錄",en:"Save record"},
     saved:{zh:"已儲存。",en:"Saved."},
@@ -143,7 +175,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     store:{zh:"紀錄只存在這支手機或這個瀏覽器裡。換裝置或清除瀏覽資料後會不見，需要時可以先複製保存。",en:"Records are stored only in this phone or browser. Switching devices or clearing browsing data erases them, so copy a backup now and then."}
   };
   var WD={zh:"日一二三四五六".split(""),en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]};
-  var data=[],sel=0,med=null,lang="zhen",lastMsg=null;
+  var data=[],sel=0,med=null,lang="zhen",lastMsg=null,range=14;
   var $=function(id){return document.getElementById(id)};
 
   function langs(){return lang==="zhen"?["zh","en"]:[lang]}
@@ -174,6 +206,70 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     render();
   }
 
+  function mkSvg(n,a){var e=document.createElementNS("http://www.w3.org/2000/svg",n);for(var k in a)e.setAttribute(k,a[k]);return e}
+  function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function spline(p){
+    var n=p.length,m=[],t=[],i,d="M"+p[0].x+" "+p[0].y;
+    for(i=0;i<n-1;i++)m[i]=(p[i+1].y-p[i].y)/(p[i+1].x-p[i].x);
+    t[0]=m[0];t[n-1]=m[n-2];
+    for(i=1;i<n-1;i++)t[i]=(m[i-1]*m[i]<=0)?0:(m[i-1]+m[i])/2;
+    for(i=0;i<n-1;i++){
+      if(m[i]===0){t[i]=0;t[i+1]=0;continue}
+      var a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;
+      if(h>9){var k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}
+    }
+    for(i=0;i<n-1;i++){
+      var dx=(p[i+1].x-p[i].x)/3;
+      d+=" C"+(p[i].x+dx)+" "+(p[i].y+t[i]*dx)+" "+(p[i+1].x-dx)+" "+(p[i+1].y-t[i+1]*dx)+" "+p[i+1].x+" "+p[i+1].y;
+    }
+    return d;
+  }
+  function drawChart(){
+    var box=$("chart");box.innerHTML="";
+    document.querySelectorAll(".rng button").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.r===range))});
+    var W=360,H=250,L=72,R=14,Tp=16,Bm=46,pw=W-L-R,ph=H-Tp-Bm,N=range;
+    var x0=L+10,xw=pw-20;
+    var now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var byDate={};data.forEach(function(r){byDate[r.date]=r});
+    var pts=[],i;
+    for(i=0;i<N;i++){
+      var d=new Date(end);d.setDate(end.getDate()-(N-1-i));
+      var r=byDate[ymd(d)];
+      if(r)pts.push({i:i,r:r,x:x0+i*xw/(N-1),y:Tp+(r.v-1)*ph/2});
+    }
+    var svg=mkSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":plain("hChart")});
+    function txt(x,y,c,str,anchor){var e=mkSvg("text",{x:x,y:y,"class":c,"text-anchor":anchor||"start"});e.textContent=str;svg.appendChild(e)}
+    for(var v=1;v<=3;v++){
+      var y=Tp+(v-1)*ph/2;
+      svg.appendChild(mkSvg("line",{x1:L,x2:W-R,y1:y,y2:y,"class":"gl"}));
+      var a=T("o"+v);
+      txt(L-8,a[1]?y-1:y+4,"ay",a[0],"end");
+      if(a[1])txt(L-8,y+11,"ay2",a[1],"end");
+    }
+    var step=N<=7?1:(N<=14?2:5);
+    for(i=0;i<N;i++){
+      if((N-1-i)%step!==0)continue;
+      var dd=new Date(end);dd.setDate(end.getDate()-(N-1-i));
+      txt(x0+i*xw/(N-1),Tp+ph+18,"ax",(dd.getMonth()+1)+"/"+dd.getDate(),"middle");
+    }
+    var runs=[],cur=[];
+    pts.forEach(function(p,j){
+      if(cur.length&&p.i!==cur[cur.length-1].i+1){runs.push(cur);cur=[]}
+      cur.push(p);
+    });
+    if(cur.length)runs.push(cur);
+    for(i=0;i<runs.length-1;i++){
+      var A=runs[i][runs[i].length-1],B=runs[i+1][0];
+      svg.appendChild(mkSvg("line",{x1:A.x,y1:A.y,x2:B.x,y2:B.y,"class":"gap"}));
+    }
+    runs.forEach(function(run){if(run.length>1)svg.appendChild(mkSvg("path",{d:spline(run),"class":"ln"}))});
+    pts.forEach(function(p){
+      svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.r.v}));
+      if(p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-3.5,y:Tp+ph+26,width:7,height:7,rx:1.5,"class":"mk"}));
+    });
+    box.appendChild(svg);
+    if(!pts.length){var q=document.createElement("p");q.className="empty";q.textContent=plain("need");box.appendChild(q)}
+  }
   function render(){
     var s=sorted(),box=$("list");
     box.innerHTML="";
@@ -195,6 +291,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     });
     var c={1:0,2:0,3:0};s.slice(0,7).forEach(function(r){c[r.v]++});
     $("c1").textContent=c[1];$("c2").textContent=c[2];$("c3").textContent=c[3];
+    drawChart();
   }
 
   function pick(v){
@@ -213,6 +310,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
   document.querySelectorAll(".opt").forEach(function(b){b.addEventListener("click",function(){pick(+b.dataset.v)})});
   document.querySelectorAll(".med").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.m;pickMed(med===v?null:v)})});
+  document.querySelectorAll(".rng button").forEach(function(b){b.addEventListener("click",function(){range=+b.dataset.r;drawChart()})});
   $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
   $("save").addEventListener("click",function(){
     var d=$("date").value;if(!d||!sel)return;
