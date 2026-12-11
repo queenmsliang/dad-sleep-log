@@ -391,7 +391,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     if(!syncUrl)return;
     if(syncing){pending=true;return}
     syncing=true;syncState="stBusy";showSync();
-    fetch(syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({records:data})})
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var to=setTimeout(function(){if(ctl)ctl.abort()},25000);
+    fetch(syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({records:data}),signal:ctl?ctl.signal:undefined})
       .then(function(r){return r.json()})
       .then(function(j){
         if(!j||!j.ok)throw new Error("bad");
@@ -402,7 +404,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       })
       .catch(function(){syncState="stFail"})
       .then(function(){
-        syncing=false;showSync();
+        clearTimeout(to);syncing=false;showSync();
         if(pending){pending=false;sync()}
       });
   }
