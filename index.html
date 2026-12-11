@@ -26,7 +26,7 @@ h1{font-size:1.5rem;margin:8px 0 4px;line-height:1.35}
 section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
 h2{font-size:1.05rem;margin:0 0 12px;line-height:1.4}
 label{display:block;font-size:.9rem;color:var(--sub);margin-bottom:6px}
-input[type=date],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+input[type=date],input[type=url],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{resize:vertical;min-height:72px}
 .opts{display:grid;gap:10px;margin:16px 0}
 .opt{font:inherit;font-size:1.3rem;font-weight:700;text-align:left;padding:14px 18px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:64px;line-height:1.35}
@@ -55,7 +55,11 @@ textarea{resize:vertical;min-height:72px}
 #chart circle{stroke:var(--card);stroke-width:2}
 #chart .mk{fill:var(--ink)}
 .legend{font-size:.8rem;color:var(--sub);margin:8px 0 0}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
+summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;line-height:1.4}
+summary .alt{font-weight:400}
+details[open] summary{margin-bottom:10px}
+#syncTop{margin:0 0 14px;min-height:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
 .save{width:100%;font:inherit;font-size:1.15rem;font-weight:700;padding:14px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:12px}
 .save .alt{color:inherit;opacity:.75}
 .save:disabled{opacity:.4;cursor:not-allowed}
@@ -85,6 +89,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <main>
   <h1 data-i="title"></h1>
   <p class="lead" data-i="lead"></p>
+  <p class="note" id="syncTop" role="status"></p>
 
   <section aria-labelledby="h-new">
     <h2 id="h-new" data-i="hNew"></h2>
@@ -124,6 +129,20 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     </div>
     <div id="chart"></div>
     <p class="legend" data-i="leg"></p>
+  </section>
+
+  <section>
+    <details>
+      <summary data-i="hSync"></summary>
+      <p class="note" data-i="syncHelp"></p>
+      <label for="syncUrl" data-i="syncUrlL"></label>
+      <input type="url" id="syncUrl" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="tools">
+        <button id="syncSave" data-i="syncSave"></button>
+        <button id="syncShare" data-i="syncShare"></button>
+      </div>
+      <p class="msg" id="syncState" role="status"></p>
+    </details>
   </section>
 
   <section aria-labelledby="h-list">
@@ -172,7 +191,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     copied:{zh:"已複製",en:"Copied"},
     nocopy:{zh:"無法複製",en:"Can’t copy"},
     none:{zh:"目前沒有紀錄",en:"No records yet"},
-    store:{zh:"紀錄只存在這支手機或這個瀏覽器裡。換裝置或清除瀏覽資料後會不見，需要時可以先複製保存。",en:"Records are stored only in this phone or browser. Switching devices or clearing browsing data erases them, so copy a backup now and then."}
+    store:{zh:"紀錄會存在這支手機裡；如果設定了同步，也會備份到你的 Google 試算表，並同步給其他手機。",en:"Records are kept on this phone. If sync is set up, they are also backed up to your Google Sheet and shared with other phones."},
+    hSync:{zh:"多支手機同步設定",en:"Sync across phones"},
+    syncHelp:{zh:"貼上 Google 試算表的網路應用程式網址後，每支手機的紀錄會自動同步。這個網址請不要公開。",en:"Paste your Google Sheets web app URL and records sync across phones automatically. Keep this URL private."},
+    syncUrlL:{zh:"網路應用程式網址",en:"Web app URL"},
+    syncSave:{zh:"儲存並同步",en:"Save & sync"},
+    syncShare:{zh:"複製給其他手機的連結",en:"Copy link for other phones"},
+    linkCopied:{zh:"已複製連結",en:"Link copied"},
+    stNone:{zh:"尚未設定同步（紀錄只在這支手機）",en:"Sync not set up (records stay on this phone)"},
+    stBusy:{zh:"同步中…",en:"Syncing…"},
+    stOk:{zh:"已同步",en:"Synced"},
+    stFail:{zh:"同步失敗，稍後會自動再試",en:"Sync failed, will retry automatically"},
+    badUrl:{zh:"網址格式不對，應該以 https://script.google.com/macros/s/ 開頭、以 /exec 結尾",en:"Invalid URL. It should start with https://script.google.com/macros/s/ and end with /exec"}
   };
   var WD={zh:"日一二三四五六".split(""),en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]};
   var data=[],sel=0,med=null,lang="zhen",lastMsg=null,range=14;
@@ -192,10 +222,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     return p[0]+"/"+p[1]+"/"+p[2]+"（週"+WD.zh[w]+"）";
   }
 
-  function load(){try{var r=localStorage.getItem(KEY);data=r?JSON.parse(r):[];if(!Array.isArray(data))data=[]}catch(e){data=[]}}
+  function load(){try{var r=localStorage.getItem(KEY);data=r?JSON.parse(r):[];if(!Array.isArray(data))data=[]}catch(e){data=[]}data.forEach(function(x){if(!x.updated)x.updated=1})}
   function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
   function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-  function sorted(){return data.slice().sort(function(a,b){return a.date<b.date?1:-1})}
+  function live(){return data.filter(function(r){return !r.del})}
+  function sorted(){return live().sort(function(a,b){return a.date<b.date?1:-1})}
 
   function applyLang(){
     document.documentElement.lang={zh:"zh-Hant",en:"en",zhen:"zh-Hant"}[lang];
@@ -203,6 +234,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     document.querySelectorAll("[data-i]").forEach(function(el){setI(el,el.dataset.i)});
     $("note").placeholder=plain("ph");
     $("msg").textContent=lastMsg?plain(lastMsg):"";
+    showSync();
     render();
   }
 
@@ -230,7 +262,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     var W=360,H=250,L=72,R=14,Tp=16,Bm=46,pw=W-L-R,ph=H-Tp-Bm,N=range;
     var x0=L+10,xw=pw-20;
     var now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    var byDate={};data.forEach(function(r){byDate[r.date]=r});
+    var byDate={};live().forEach(function(r){byDate[r.date]=r});
     var pts=[],i;
     for(i=0;i<N;i++){
       var d=new Date(end);d.setDate(end.getDate()-(N-1-i));
@@ -284,7 +316,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
       if(r.note){var nt=document.createElement("div");nt.className="nt";nt.textContent=r.note;info.appendChild(nt)}
       var del=document.createElement("button");del.className="del";setI(del,"del");
       del.addEventListener("click",function(){
-        if(del.dataset.armed){data=data.filter(function(x){return x.date!==r.date});persist();render()}
+        if(del.dataset.armed){var k=data.findIndex(function(x){return x.date===r.date});if(k>=0)data[k]={date:r.date,v:r.v,m:null,note:"",updated:Date.now(),del:1};persist();render();sync()}
         else{del.dataset.armed="1";setI(del,"del2");setTimeout(function(){del.dataset.armed="";setI(del,"del")},3000)}
       });
       row.appendChild(dot);row.appendChild(info);row.appendChild(del);box.appendChild(row);
@@ -304,7 +336,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     document.querySelectorAll(".med").forEach(function(b){b.setAttribute("aria-pressed",String(med!==null&&+b.dataset.m===med))});
   }
   function fillFromDate(){
-    var ex=data.filter(function(r){return r.date===$("date").value})[0];
+    var ex=live().filter(function(r){return r.date===$("date").value})[0];
     if(ex){pick(ex.v);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
   }
 
@@ -314,14 +346,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
   $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
   $("save").addEventListener("click",function(){
     var d=$("date").value;if(!d||!sel)return;
-    var rec={date:d,v:sel,m:med,note:$("note").value.trim()};
-    var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0;
+    var rec={date:d,v:sel,m:med,note:$("note").value.trim(),updated:Date.now()};
+    var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0&&!data[i].del;
     if(replaced)data[i]=rec;else data.push(rec);
     var ok=persist();
     lastMsg=ok?(replaced?"upd":"saved"):"fail";
     $("msg").textContent=plain(lastMsg);
     $("msg").style.color=ok?"":"var(--s3)";
     render();
+    sync();
   });
   $("copy").addEventListener("click",function(){
     var t=sorted().map(function(r){return fmt(r.date)+" "+plain("o"+r.v)+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
@@ -331,10 +364,77 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
     try{navigator.clipboard.writeText(t).then(function(){done("copied")},function(){done("nocopy")})}catch(e){done("nocopy")}
   });
 
+  var SKEY="dad-sleep-sync",syncUrl="",syncState="stNone",syncTime="",syncing=false,pending=false;
+  function okUrl(u){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(u)}
+  function showSync(){
+    var t=plain(syncState)+(syncState==="stOk"&&syncTime?" "+syncTime:"");
+    var bad=(syncState==="stFail"||syncState==="badUrl");
+    var a=$("syncState"),b=$("syncTop");
+    a.textContent=t;a.style.color=bad?"var(--s3)":"";
+    b.textContent=syncUrl?t:"";b.style.color=bad?"var(--s3)":"";
+  }
+  function mergeRemote(list){
+    var changed=false;
+    list.forEach(function(x){
+      if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)))return;
+      var v=+x.v;
+      if(!x.del&&[1,2,3].indexOf(v)<0)return;
+      var rec={date:String(x.date),v:v,m:(x.m===0||x.m===1)?x.m:null,note:String(x.note||""),updated:+x.updated||1};
+      if(x.del)rec.del=1;
+      var i=data.findIndex(function(r){return r.date===rec.date});
+      if(i<0){data.push(rec);changed=true}
+      else if(rec.updated>(data[i].updated||1)){data[i]=rec;changed=true}
+    });
+    return changed;
+  }
+  function sync(){
+    if(!syncUrl)return;
+    if(syncing){pending=true;return}
+    syncing=true;syncState="stBusy";showSync();
+    fetch(syncUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({records:data})})
+      .then(function(r){return r.json()})
+      .then(function(j){
+        if(!j||!j.ok)throw new Error("bad");
+        if(mergeRemote(j.records||[])){persist();render()}
+        var d=new Date();
+        syncTime=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+        syncState="stOk";
+      })
+      .catch(function(){syncState="stFail"})
+      .then(function(){
+        syncing=false;showSync();
+        if(pending){pending=false;sync()}
+      });
+  }
+  $("syncSave").addEventListener("click",function(){
+    var u=$("syncUrl").value.trim();
+    if(!u){syncUrl="";try{localStorage.removeItem(SKEY)}catch(e){}syncState="stNone";showSync();return}
+    if(!okUrl(u)){syncState="badUrl";showSync();return}
+    syncUrl=u;try{localStorage.setItem(SKEY,u)}catch(e){}
+    sync();
+  });
+  $("syncShare").addEventListener("click",function(){
+    var b=$("syncShare");
+    function done(k){b.textContent=plain(k);setTimeout(function(){setI(b,"syncShare")},2000)}
+    if(!syncUrl){syncState="stNone";showSync();return}
+    var link=location.origin+location.pathname+"?s="+encodeURIComponent(syncUrl);
+    try{navigator.clipboard.writeText(link).then(function(){done("linkCopied")},function(){done("nocopy")})}catch(e){done("nocopy")}
+  });
   load();
+  try{
+    var q=new URLSearchParams(location.search).get("s");
+    if(q&&okUrl(q)){localStorage.setItem(SKEY,q);history.replaceState(null,"",location.pathname+location.hash)}
+    syncUrl=localStorage.getItem(SKEY)||"";
+    if(syncUrl&&!okUrl(syncUrl))syncUrl="";
+  }catch(e){}
+  if(syncUrl)syncState="stBusy";
   $("date").value=today();
   fillFromDate();
   applyLang();
+  $("syncUrl").value=syncUrl;
+  sync();
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)sync()});
+  setInterval(function(){if(!document.hidden)sync()},30000);
 })();
 </script>
 </body>
