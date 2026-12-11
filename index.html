@@ -109,6 +109,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       <button class="med" data-m="1" aria-pressed="false" data-i="m1"></button>
       <button class="med" data-m="0" aria-pressed="false" data-i="m0"></button>
     </div>
+    <label id="sunL" data-i="sunL"></label>
+    <div class="meds" role="group" aria-labelledby="sunL">
+      <button class="sunb" data-s="1" aria-pressed="false" data-i="su1"></button>
+      <button class="sunb" data-s="0" aria-pressed="false" data-i="su0"></button>
+    </div>
     <label for="note" data-i="noteL"></label>
     <textarea id="note"></textarea>
     <button class="save" id="save" disabled data-i="save"></button>
@@ -124,11 +129,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       <button class="eng" data-e="1" aria-pressed="false" data-i="e1"></button>
       <button class="eng" data-e="2" aria-pressed="false" data-i="e2"></button>
       <button class="eng" data-e="3" aria-pressed="false" data-i="e3"></button>
-    </div>
-    <label id="sunL" data-i="sunL"></label>
-    <div class="meds" role="group" aria-labelledby="sunL">
-      <button class="sunb" data-s="1" aria-pressed="false" data-i="su1"></button>
-      <button class="sunb" data-s="0" aria-pressed="false" data-i="su0"></button>
     </div>
     <button class="save" id="esave" disabled data-i="save"></button>
     <p class="msg" id="emsg" role="status"></p>
@@ -199,14 +199,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     m0:{zh:"沒吃藥",en:"No medicine"},
     hChart:{zh:"睡眠曲線圖",en:"Sleep trend"},
     hChart2:{zh:"白天精神曲線圖",en:"Daytime energy trend"},
-    hEng:{zh:"記錄白天狀況（精神、曬太陽）",en:"Record the day (energy, sunlight)"},
-    sunL:{zh:"當天有沒有曬太陽（選填）",en:"Sunlight that day (optional)"},
+    hEng:{zh:"記錄白天精神",en:"Record daytime energy"},
+    sunL:{zh:"當天白天有沒有曬太陽（選填）",en:"Sunlight during that day (optional)"},
     su1:{zh:"有曬太陽",en:"Got sunlight"},
     su0:{zh:"沒曬太陽",en:"No sunlight"},
     leg2:{zh:"白天精神曲線圖下方的黃色小圓點，代表當天有曬太陽。",en:"A yellow dot under the daytime energy chart marks a day with sunlight."},
     eHelp:{zh:"睡眠記的是前一晚，這裡選的是「哪一天的白天」。例如 12/6 晚上沒睡好，隔天的精神請選 12/7。",en:"Sleep is for the night before; here, pick which day’s daytime you are recording. For example, if the night of Dec 6 was bad, choose Dec 7 for the next day’s energy."},
     edate:{zh:"白天的日期",en:"Date of the day"},
-    ecl:{zh:"已清除這天白天的紀錄。",en:"This day’s daytime entries cleared."},
+    ecl:{zh:"已清除這天的精神狀態。",en:"Daytime energy cleared."},
     t1:{zh:"白天精神好",en:"Daytime: alert"},
     t2:{zh:"白天精神普通",en:"Daytime: so-so"},
     t3:{zh:"白天精神差",en:"Daytime: tired"},
@@ -384,20 +384,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     document.querySelectorAll(".opt").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.v===v))});
     updSave();
   }
-  function updSave(){$("save").disabled=!(sel&&$("date").value)}
+  function updSave(){$("save").disabled=!((sel||sun!==null)&&$("date").value)}
   function updESave(){
     var ex=live().filter(function(r){return r.date===$("edate").value})[0];
-    $("esave").disabled=!($("edate").value&&(eng||sun!==null||(ex&&(ex.e||ex.s===0||ex.s===1))))
+    $("esave").disabled=!($("edate").value&&(eng||(ex&&ex.e)))
   }
   function pickSun(v){
     sun=v;
     document.querySelectorAll(".sunb").forEach(function(b){b.setAttribute("aria-pressed",String(sun!==null&&+b.dataset.s===sun))});
-    updESave();
+    updSave();
   }
   function efill(){
     var ex=live().filter(function(r){return r.date===$("edate").value})[0];
     pickEng(ex&&ex.e>=1&&ex.e<=3?ex.e:null);
-    pickSun(ex&&(ex.s===0||ex.s===1)?ex.s:null);
   }
   function pickEng(v){
     eng=v;
@@ -410,7 +409,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   }
   function fillFromDate(){
     var ex=live().filter(function(r){return r.date===$("date").value})[0];
-    if(ex){pick(ex.v);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
+    if(ex){pick(ex.v);pickSun(ex.s===0||ex.s===1?ex.s:null);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
   }
 
   document.querySelectorAll(".opt").forEach(function(b){b.addEventListener("click",function(){pick(+b.dataset.v)})});
@@ -422,14 +421,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     var d=$("edate").value;if(!d)return;
     var i=data.findIndex(function(r){return r.date===d});
     var cur=(i>=0&&!data[i].del)?data[i]:null;
-    if(!cur&&eng===null&&sun===null)return;
-    var now=Date.now();
-    var rec={date:d,v:cur?cur.v:0,e:eng,s:sun,m:cur?cur.m:null,note:cur?cur.note:"",updated:now};
-    var empty=eng===null&&sun===null;
-    var hadDay=cur&&(cur.e||cur.s===0||cur.s===1);
-    if(empty&&!hadDay)return;
-    if(empty&&!(rec.v>=1&&rec.v<=3)&&!(rec.m===0||rec.m===1)&&!rec.note)rec={date:d,v:0,e:null,s:null,m:null,note:"",updated:now,del:1};
-    var msg=empty?"ecl":(hadDay?"upd":"saved");
+    var rec,msg,now=Date.now();
+    var cs=(cur&&(cur.s===0||cur.s===1))?cur.s:null;
+    if(eng){
+      rec={date:d,v:cur?cur.v:0,e:eng,s:cs,m:cur?cur.m:null,note:cur?cur.note:"",updated:now};
+      msg=(cur&&cur.e)?"upd":"saved";
+    }else{
+      if(!cur||!cur.e)return;
+      rec={date:d,v:cur.v,e:null,s:cs,m:cur.m,note:cur.note,updated:now};
+      if(!(rec.v>=1&&rec.v<=3)&&!(rec.m===0||rec.m===1)&&rec.s===null&&!rec.note)rec={date:d,v:0,e:null,s:null,m:null,note:"",updated:now,del:1};
+      msg="ecl";
+    }
     if(i>=0)data[i]=rec;else data.push(rec);
     var ok=persist();
     elast=ok?msg:"fail";
@@ -437,11 +439,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     render();updESave();sync();
   });
   document.querySelectorAll(".rng button").forEach(function(b){b.addEventListener("click",function(){range=+b.dataset.r;drawChart()})});
-  $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
+  $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);pickSun(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
   $("save").addEventListener("click",function(){
-    var d=$("date").value;if(!d||!sel)return;
+    var d=$("date").value;if(!d||!(sel||sun!==null))return;
     var ex0=data.filter(function(r){return r.date===d&&!r.del})[0];
-    var rec={date:d,v:sel,e:(ex0&&ex0.e)?ex0.e:null,s:(ex0&&(ex0.s===0||ex0.s===1))?ex0.s:null,m:med,note:$("note").value.trim(),updated:Date.now()};
+    var rec={date:d,v:sel,e:(ex0&&ex0.e)?ex0.e:null,s:sun,m:med,note:$("note").value.trim(),updated:Date.now()};
     var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0&&!data[i].del;
     if(replaced)data[i]=rec;else data.push(rec);
     var ok=persist();
