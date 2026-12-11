@@ -36,24 +36,27 @@ textarea{resize:vertical;min-height:72px}
 .opt[data-v="2"][aria-pressed="true"]{border-color:var(--s2);background:var(--s2t)}
 .opt[data-v="3"][aria-pressed="true"]{border-color:var(--s3);background:var(--s3t)}
 .meds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
-.med{font:inherit;font-size:1.1rem;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px;line-height:1.3}
-.med[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.engs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
+.info .medtag{margin:2px 6px 0 0}
+.d0{background:var(--bg);color:var(--sub)}
+.med,.eng{font:inherit;font-size:1.1rem;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px;line-height:1.3}
+.med[aria-pressed="true"],.eng[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
 .medtag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:0 8px;color:var(--sub)}
 .medtag .alt{display:inline;margin-left:6px}
 .rng{display:flex;gap:8px;margin:0 0 12px}
 .rng button{flex:1;font:inherit;font-size:.9rem;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;line-height:1.3;min-height:44px}
 .rng button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .rng .alt{color:inherit;opacity:.8}
-#chart svg{display:block;width:100%;height:auto}
-#chart .gl{stroke:var(--line);stroke-width:1}
-#chart .ay{font-size:12px;fill:var(--ink);font-weight:600}
-#chart .ay2{font-size:10px;fill:var(--sub)}
-#chart .ax{font-size:10px;fill:var(--sub)}
-#chart .ln{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-#chart .gap{fill:none;stroke:var(--sub);stroke-width:1.5;stroke-dasharray:4 4}
-#chart .p1{fill:var(--s1)}#chart .p2{fill:var(--s2)}#chart .p3{fill:var(--s3)}
-#chart circle{stroke:var(--card);stroke-width:2}
-#chart .mk{fill:var(--ink)}
+.chartbox svg{display:block;width:100%;height:auto}
+.chartbox .gl{stroke:var(--line);stroke-width:1}
+.chartbox .ay{font-size:12px;fill:var(--ink);font-weight:600}
+.chartbox .ay2{font-size:10px;fill:var(--sub)}
+.chartbox .ax{font-size:10px;fill:var(--sub)}
+.chartbox .ln{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.chartbox .gap{fill:none;stroke:var(--sub);stroke-width:1.5;stroke-dasharray:4 4}
+.chartbox .p1{fill:var(--s1)}.chartbox .p2{fill:var(--s2)}.chartbox .p3{fill:var(--s3)}
+.chartbox circle{stroke:var(--card);stroke-width:2}
+.chartbox .mk{fill:var(--ink)}
 .legend{font-size:.8rem;color:var(--sub);margin:8px 0 0}
 summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;line-height:1.4}
 summary .alt{font-weight:400}
@@ -105,6 +108,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       <button class="med" data-m="1" aria-pressed="false" data-i="m1"></button>
       <button class="med" data-m="0" aria-pressed="false" data-i="m0"></button>
     </div>
+    <label id="engL" data-i="engL"></label>
+    <div class="engs" role="group" aria-labelledby="engL">
+      <button class="eng" data-e="1" aria-pressed="false" data-i="e1"></button>
+      <button class="eng" data-e="2" aria-pressed="false" data-i="e2"></button>
+      <button class="eng" data-e="3" aria-pressed="false" data-i="e3"></button>
+    </div>
     <label for="note" data-i="noteL"></label>
     <textarea id="note"></textarea>
     <button class="save" id="save" disabled data-i="save"></button>
@@ -127,7 +136,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       <button data-r="14" data-i="r14"></button>
       <button data-r="30" data-i="r30"></button>
     </div>
-    <div id="chart"></div>
+    <div id="chart" class="chartbox"></div>
+    <h2 id="h-chart2" data-i="hChart2" style="margin-top:22px"></h2>
+    <div id="chart2" class="chartbox"></div>
     <p class="legend" data-i="leg"></p>
   </section>
 
@@ -172,6 +183,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     m1:{zh:"有吃藥",en:"Took medicine"},
     m0:{zh:"沒吃藥",en:"No medicine"},
     hChart:{zh:"睡眠曲線圖",en:"Sleep trend"},
+    hChart2:{zh:"白天精神曲線圖",en:"Daytime energy trend"},
+    engL:{zh:"白天精神狀態（選填）",en:"Daytime energy (optional)"},
+    e1:{zh:"精神好",en:"Alert"},
+    e2:{zh:"普通",en:"So-so"},
+    e3:{zh:"精神差",en:"Tired"},
     r7:{zh:"7 天",en:"7 days"},
     r14:{zh:"14 天",en:"14 days"},
     r30:{zh:"30 天",en:"30 days"},
@@ -205,7 +221,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     badUrl:{zh:"網址格式不對，應該以 https://script.google.com/macros/s/ 開頭、以 /exec 結尾",en:"Invalid URL. It should start with https://script.google.com/macros/s/ and end with /exec"}
   };
   var WD={zh:"日一二三四五六".split(""),en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]};
-  var data=[],sel=0,med=null,lang="zhen",lastMsg=null,range=14;
+  var data=[],sel=0,med=null,eng=null,lang="zhen",lastMsg=null,range=14;
   var $=function(id){return document.getElementById(id)};
 
   function langs(){return lang==="zhen"?["zh","en"]:[lang]}
@@ -256,8 +272,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     }
     return d;
   }
-  function drawChart(){
-    var box=$("chart");box.innerHTML="";
+  function drawChart(){drawLine("chart","v","o","hChart",true);drawLine("chart2","e","e","hChart2",false)}
+  function drawLine(boxId,fld,pre,hk,showMed){
+    var box=$(boxId);box.innerHTML="";
     document.querySelectorAll(".rng button").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.r===range))});
     var W=360,H=250,L=72,R=14,Tp=16,Bm=46,pw=W-L-R,ph=H-Tp-Bm,N=range;
     var x0=L+10,xw=pw-20;
@@ -267,14 +284,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     for(i=0;i<N;i++){
       var d=new Date(end);d.setDate(end.getDate()-(N-1-i));
       var r=byDate[ymd(d)];
-      if(r)pts.push({i:i,r:r,x:x0+i*xw/(N-1),y:Tp+(r.v-1)*ph/2});
+      if(r&&r[fld]>=1&&r[fld]<=3)pts.push({i:i,r:r,val:r[fld],x:x0+i*xw/(N-1),y:Tp+(r[fld]-1)*ph/2});
     }
-    var svg=mkSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":plain("hChart")});
+    var svg=mkSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":plain(hk)});
     function txt(x,y,c,str,anchor){var e=mkSvg("text",{x:x,y:y,"class":c,"text-anchor":anchor||"start"});e.textContent=str;svg.appendChild(e)}
     for(var v=1;v<=3;v++){
       var y=Tp+(v-1)*ph/2;
       svg.appendChild(mkSvg("line",{x1:L,x2:W-R,y1:y,y2:y,"class":"gl"}));
-      var a=T("o"+v);
+      var a=T(pre+v);
       txt(L-8,a[1]?y-1:y+4,"ay",a[0],"end");
       if(a[1])txt(L-8,y+11,"ay2",a[1],"end");
     }
@@ -296,8 +313,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     }
     runs.forEach(function(run){if(run.length>1)svg.appendChild(mkSvg("path",{d:spline(run),"class":"ln"}))});
     pts.forEach(function(p){
-      svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.r.v}));
-      if(p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-3.5,y:Tp+ph+26,width:7,height:7,rx:1.5,"class":"mk"}));
+      svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.val}));
+      if(showMed&&p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-3.5,y:Tp+ph+26,width:7,height:7,rx:1.5,"class":"mk"}));
     });
     box.appendChild(svg);
     if(!pts.length){var q=document.createElement("p");q.className="empty";q.textContent=plain("need");box.appendChild(q)}
@@ -308,11 +325,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     if(!s.length){var p=document.createElement("p");p.className="empty";p.textContent=plain("empty");box.appendChild(p)}
     s.forEach(function(r){
       var row=document.createElement("div");row.className="row";
-      var dot=document.createElement("span");dot.className="dot d"+r.v;setI(dot,"o"+r.v);
+      var dot=document.createElement("span");
+      if(r.v>=1&&r.v<=3){dot.className="dot d"+r.v;setI(dot,"o"+r.v)}else{dot.className="dot d0";dot.textContent="—"}
       var info=document.createElement("div");info.className="info";
       var dt=document.createElement("div");dt.className="dt";dt.textContent=fmt(r.date);
       info.appendChild(dt);
       if(r.m===1||r.m===0){var mt=document.createElement("span");mt.className="medtag";setI(mt,r.m?"m1":"m0");info.appendChild(mt)}
+      if(r.e>=1&&r.e<=3){var et=document.createElement("span");et.className="medtag";setI(et,"e"+r.e);info.appendChild(et)}
       if(r.note){var nt=document.createElement("div");nt.className="nt";nt.textContent=r.note;info.appendChild(nt)}
       var del=document.createElement("button");del.className="del";setI(del,"del");
       del.addEventListener("click",function(){
@@ -321,7 +340,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       });
       row.appendChild(dot);row.appendChild(info);row.appendChild(del);box.appendChild(row);
     });
-    var c={1:0,2:0,3:0};s.slice(0,7).forEach(function(r){c[r.v]++});
+    var c={1:0,2:0,3:0};s.slice(0,7).forEach(function(r){if(c[r.v]!==undefined)c[r.v]++});
     $("c1").textContent=c[1];$("c2").textContent=c[2];$("c3").textContent=c[3];
     drawChart();
   }
@@ -329,7 +348,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   function pick(v){
     sel=v;
     document.querySelectorAll(".opt").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.v===v))});
-    $("save").disabled=!(v&&$("date").value);
+    updSave();
+  }
+  function updSave(){$("save").disabled=!((sel||eng)&&$("date").value)}
+  function pickEng(v){
+    eng=v;
+    document.querySelectorAll(".eng").forEach(function(b){b.setAttribute("aria-pressed",String(eng!==null&&+b.dataset.e===eng))});
+    updSave();
   }
   function pickMed(v){
     med=v;
@@ -337,16 +362,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   }
   function fillFromDate(){
     var ex=live().filter(function(r){return r.date===$("date").value})[0];
-    if(ex){pick(ex.v);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
+    if(ex){pick(ex.v);pickEng(ex.e>=1&&ex.e<=3?ex.e:null);pickMed(ex.m===1||ex.m===0?ex.m:null);$("note").value=ex.note||""}
   }
 
   document.querySelectorAll(".opt").forEach(function(b){b.addEventListener("click",function(){pick(+b.dataset.v)})});
   document.querySelectorAll(".med").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.m;pickMed(med===v?null:v)})});
+  document.querySelectorAll(".eng").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.e;pickEng(eng===v?null:v)})});
   document.querySelectorAll(".rng button").forEach(function(b){b.addEventListener("click",function(){range=+b.dataset.r;drawChart()})});
-  $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
+  $("date").addEventListener("change",function(){sel=0;$("note").value="";pick(0);pickMed(null);pickEng(null);fillFromDate();lastMsg=null;$("msg").textContent=""});
   $("save").addEventListener("click",function(){
-    var d=$("date").value;if(!d||!sel)return;
-    var rec={date:d,v:sel,m:med,note:$("note").value.trim(),updated:Date.now()};
+    var d=$("date").value;if(!d||!(sel||eng))return;
+    var rec={date:d,v:sel,e:eng,m:med,note:$("note").value.trim(),updated:Date.now()};
     var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0&&!data[i].del;
     if(replaced)data[i]=rec;else data.push(rec);
     var ok=persist();
@@ -357,7 +383,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     sync();
   });
   $("copy").addEventListener("click",function(){
-    var t=sorted().map(function(r){return fmt(r.date)+" "+plain("o"+r.v)+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
+    var t=sorted().map(function(r){return fmt(r.date)+(r.v>=1&&r.v<=3?" "+plain("o"+r.v):"")+(r.e>=1&&r.e<=3?" | "+plain("e"+r.e):"")+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
     var b=$("copy");
     function done(k){b.textContent=plain(k);setTimeout(function(){setI(b,"copy")},2000)}
     if(!t){done("none");return}
@@ -377,9 +403,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     var changed=false;
     list.forEach(function(x){
       if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)))return;
-      var v=+x.v;
-      if(!x.del&&[1,2,3].indexOf(v)<0)return;
-      var rec={date:String(x.date),v:v,m:(x.m===0||x.m===1)?x.m:null,note:String(x.note||""),updated:+x.updated||1};
+      var v=+x.v,ev=(+x.e>=1&&+x.e<=3)?+x.e:null;
+      if(!x.del&&[1,2,3].indexOf(v)<0&&ev===null)return;
+      var rec={date:String(x.date),v:v,e:ev,m:(x.m===0||x.m===1)?x.m:null,note:String(x.note||""),updated:+x.updated||1};
       if(x.del)rec.del=1;
       var i=data.findIndex(function(r){return r.date===rec.date});
       if(i<0){data.push(rec);changed=true}
