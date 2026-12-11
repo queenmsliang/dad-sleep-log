@@ -39,8 +39,8 @@ textarea{resize:vertical;min-height:72px}
 .engs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
 .info .medtag{margin:2px 6px 0 0}
 .d0{background:var(--bg);color:var(--sub)}
-.med,.eng{font:inherit;font-size:1.1rem;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px;line-height:1.3}
-.med[aria-pressed="true"],.eng[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
+.med,.eng,.sunb{font:inherit;font-size:1.1rem;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:56px;line-height:1.3}
+.med[aria-pressed="true"],.eng[aria-pressed="true"],.sunb[aria-pressed="true"]{border-color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--ink)}
 .medtag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:0 8px;color:var(--sub)}
 .medtag .alt{display:inline;margin-left:6px}
 .rng{display:flex;gap:8px;margin:0 0 12px}
@@ -57,6 +57,7 @@ textarea{resize:vertical;min-height:72px}
 .chartbox .p1{fill:var(--s1)}.chartbox .p2{fill:var(--s2)}.chartbox .p3{fill:var(--s3)}
 .chartbox circle{stroke:var(--card);stroke-width:2}
 .chartbox .mk{fill:var(--ink)}
+.chartbox .sunmk{fill:var(--s2)}
 .legend{font-size:.8rem;color:var(--sub);margin:8px 0 0}
 summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;line-height:1.4}
 summary .alt{font-weight:400}
@@ -124,6 +125,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       <button class="eng" data-e="2" aria-pressed="false" data-i="e2"></button>
       <button class="eng" data-e="3" aria-pressed="false" data-i="e3"></button>
     </div>
+    <label id="sunL" data-i="sunL"></label>
+    <div class="meds" role="group" aria-labelledby="sunL">
+      <button class="sunb" data-s="1" aria-pressed="false" data-i="su1"></button>
+      <button class="sunb" data-s="0" aria-pressed="false" data-i="su0"></button>
+    </div>
     <button class="save" id="esave" disabled data-i="save"></button>
     <p class="msg" id="emsg" role="status"></p>
   </section>
@@ -148,6 +154,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     <h2 id="h-chart2" data-i="hChart2" style="margin-top:22px"></h2>
     <div id="chart2" class="chartbox"></div>
     <p class="legend" data-i="leg"></p>
+    <p class="legend" data-i="leg2"></p>
   </section>
 
   <section>
@@ -192,10 +199,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     m0:{zh:"沒吃藥",en:"No medicine"},
     hChart:{zh:"睡眠曲線圖",en:"Sleep trend"},
     hChart2:{zh:"白天精神曲線圖",en:"Daytime energy trend"},
-    hEng:{zh:"記錄白天精神",en:"Record daytime energy"},
+    hEng:{zh:"記錄白天狀況（精神、曬太陽）",en:"Record the day (energy, sunlight)"},
+    sunL:{zh:"當天有沒有曬太陽（選填）",en:"Sunlight that day (optional)"},
+    su1:{zh:"有曬太陽",en:"Got sunlight"},
+    su0:{zh:"沒曬太陽",en:"No sunlight"},
+    leg2:{zh:"白天精神曲線圖下方的黃色小圓點，代表當天有曬太陽。",en:"A yellow dot under the daytime energy chart marks a day with sunlight."},
     eHelp:{zh:"睡眠記的是前一晚，這裡選的是「哪一天的白天」。例如 12/6 晚上沒睡好，隔天的精神請選 12/7。",en:"Sleep is for the night before; here, pick which day’s daytime you are recording. For example, if the night of Dec 6 was bad, choose Dec 7 for the next day’s energy."},
     edate:{zh:"白天的日期",en:"Date of the day"},
-    ecl:{zh:"已清除這天的精神狀態。",en:"Daytime energy cleared."},
+    ecl:{zh:"已清除這天白天的紀錄。",en:"This day’s daytime entries cleared."},
     t1:{zh:"白天精神好",en:"Daytime: alert"},
     t2:{zh:"白天精神普通",en:"Daytime: so-so"},
     t3:{zh:"白天精神差",en:"Daytime: tired"},
@@ -235,7 +246,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     badUrl:{zh:"網址格式不對，應該以 https://script.google.com/macros/s/ 開頭、以 /exec 結尾",en:"Invalid URL. It should start with https://script.google.com/macros/s/ and end with /exec"}
   };
   var WD={zh:"日一二三四五六".split(""),en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]};
-  var data=[],sel=0,med=null,eng=null,lang="zhen",lastMsg=null,elast=null,range=14;
+  var data=[],sel=0,med=null,eng=null,sun=null,lang="zhen",lastMsg=null,elast=null,range=14;
   var $=function(id){return document.getElementById(id)};
 
   function langs(){return lang==="zhen"?["zh","en"]:[lang]}
@@ -287,8 +298,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     }
     return d;
   }
-  function drawChart(){drawLine("chart","v","o","hChart",true);drawLine("chart2","e","e","hChart2",false)}
-  function drawLine(boxId,fld,pre,hk,showMed){
+  function drawChart(){drawLine("chart","v","o","hChart",true,false);drawLine("chart2","e","e","hChart2",false,true)}
+  function drawLine(boxId,fld,pre,hk,showMed,showSun){
     var box=$(boxId);box.innerHTML="";
     document.querySelectorAll(".rng button").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.r===range))});
     var W=360,H=250,L=72,R=14,Tp=16,Bm=46,pw=W-L-R,ph=H-Tp-Bm,N=range;
@@ -331,6 +342,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.val}));
       if(showMed&&p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-3.5,y:Tp+ph+26,width:7,height:7,rx:1.5,"class":"mk"}));
     });
+    if(showSun){
+      for(i=0;i<N;i++){
+        var d3=new Date(end);d3.setDate(end.getDate()-(N-1-i));
+        var r3=byDate[ymd(d3)];
+        if(r3&&r3.s===1)svg.appendChild(mkSvg("circle",{cx:x0+i*xw/(N-1),cy:Tp+ph+30,r:4,"class":"sunmk"}));
+      }
+    }
     box.appendChild(svg);
     if(!pts.length){var q=document.createElement("p");q.className="empty";q.textContent=plain("need");box.appendChild(q)}
   }
@@ -347,6 +365,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       info.appendChild(dt);
       if(r.m===1||r.m===0){var mt=document.createElement("span");mt.className="medtag";setI(mt,r.m?"m1":"m0");info.appendChild(mt)}
       if(r.e>=1&&r.e<=3){var et=document.createElement("span");et.className="medtag";setI(et,"t"+r.e);info.appendChild(et)}
+      if(r.s===1||r.s===0){var st=document.createElement("span");st.className="medtag";setI(st,"su"+r.s);info.appendChild(st)}
       if(r.note){var nt=document.createElement("div");nt.className="nt";nt.textContent=r.note;info.appendChild(nt)}
       var del=document.createElement("button");del.className="del";setI(del,"del");
       del.addEventListener("click",function(){
@@ -368,11 +387,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   function updSave(){$("save").disabled=!(sel&&$("date").value)}
   function updESave(){
     var ex=live().filter(function(r){return r.date===$("edate").value})[0];
-    $("esave").disabled=!($("edate").value&&(eng||(ex&&ex.e)))
+    $("esave").disabled=!($("edate").value&&(eng||sun!==null||(ex&&(ex.e||ex.s===0||ex.s===1))))
+  }
+  function pickSun(v){
+    sun=v;
+    document.querySelectorAll(".sunb").forEach(function(b){b.setAttribute("aria-pressed",String(sun!==null&&+b.dataset.s===sun))});
+    updESave();
   }
   function efill(){
     var ex=live().filter(function(r){return r.date===$("edate").value})[0];
     pickEng(ex&&ex.e>=1&&ex.e<=3?ex.e:null);
+    pickSun(ex&&(ex.s===0||ex.s===1)?ex.s:null);
   }
   function pickEng(v){
     eng=v;
@@ -392,20 +417,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   document.querySelectorAll(".med").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.m;pickMed(med===v?null:v)})});
   document.querySelectorAll(".eng").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.e;pickEng(eng===v?null:v)})});
   $("edate").addEventListener("change",function(){efill();elast=null;$("emsg").textContent=""});
+  document.querySelectorAll(".sunb").forEach(function(b){b.addEventListener("click",function(){var v=+b.dataset.s;pickSun(sun===v?null:v)})});
   $("esave").addEventListener("click",function(){
     var d=$("edate").value;if(!d)return;
     var i=data.findIndex(function(r){return r.date===d});
     var cur=(i>=0&&!data[i].del)?data[i]:null;
-    var rec,msg,now=Date.now();
-    if(eng){
-      rec=cur?{date:d,v:cur.v,e:eng,m:cur.m,note:cur.note,updated:now}:{date:d,v:0,e:eng,m:null,note:"",updated:now};
-      msg=(cur&&cur.e)?"upd":"saved";
-    }else{
-      if(!cur||!cur.e)return;
-      rec={date:d,v:cur.v,e:null,m:cur.m,note:cur.note,updated:now};
-      if(!(rec.v>=1&&rec.v<=3)&&!(rec.m===0||rec.m===1)&&!rec.note)rec={date:d,v:0,e:null,m:null,note:"",updated:now,del:1};
-      msg="ecl";
-    }
+    if(!cur&&eng===null&&sun===null)return;
+    var now=Date.now();
+    var rec={date:d,v:cur?cur.v:0,e:eng,s:sun,m:cur?cur.m:null,note:cur?cur.note:"",updated:now};
+    var empty=eng===null&&sun===null;
+    var hadDay=cur&&(cur.e||cur.s===0||cur.s===1);
+    if(empty&&!hadDay)return;
+    if(empty&&!(rec.v>=1&&rec.v<=3)&&!(rec.m===0||rec.m===1)&&!rec.note)rec={date:d,v:0,e:null,s:null,m:null,note:"",updated:now,del:1};
+    var msg=empty?"ecl":(hadDay?"upd":"saved");
     if(i>=0)data[i]=rec;else data.push(rec);
     var ok=persist();
     elast=ok?msg:"fail";
@@ -417,7 +441,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   $("save").addEventListener("click",function(){
     var d=$("date").value;if(!d||!sel)return;
     var ex0=data.filter(function(r){return r.date===d&&!r.del})[0];
-    var rec={date:d,v:sel,e:(ex0&&ex0.e)?ex0.e:null,m:med,note:$("note").value.trim(),updated:Date.now()};
+    var rec={date:d,v:sel,e:(ex0&&ex0.e)?ex0.e:null,s:(ex0&&(ex0.s===0||ex0.s===1))?ex0.s:null,m:med,note:$("note").value.trim(),updated:Date.now()};
     var i=data.findIndex(function(r){return r.date===d}),replaced=i>=0&&!data[i].del;
     if(replaced)data[i]=rec;else data.push(rec);
     var ok=persist();
@@ -428,7 +452,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     sync();
   });
   $("copy").addEventListener("click",function(){
-    var t=sorted().map(function(r){return fmt(r.date)+(r.v>=1&&r.v<=3?" "+plain("o"+r.v):"")+(r.e>=1&&r.e<=3?" | "+plain("t"+r.e):"")+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
+    var t=sorted().map(function(r){return fmt(r.date)+(r.v>=1&&r.v<=3?" "+plain("o"+r.v):"")+(r.e>=1&&r.e<=3?" | "+plain("t"+r.e):"")+(r.s===1||r.s===0?" | "+plain("su"+r.s):"")+(r.m===1||r.m===0?" | "+plain(r.m?"m1":"m0"):"")+(r.note?" - "+r.note:"")}).join("\n");
     var b=$("copy");
     function done(k){b.textContent=plain(k);setTimeout(function(){setI(b,"copy")},2000)}
     if(!t){done("none");return}
@@ -448,9 +472,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     var changed=false;
     list.forEach(function(x){
       if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)))return;
-      var v=+x.v,ev=(+x.e>=1&&+x.e<=3)?+x.e:null;
-      if(!x.del&&[1,2,3].indexOf(v)<0&&ev===null)return;
-      var rec={date:String(x.date),v:v,e:ev,m:(x.m===0||x.m===1)?x.m:null,note:String(x.note||""),updated:+x.updated||1};
+      var v=+x.v,ev=(+x.e>=1&&+x.e<=3)?+x.e:null,sv=(x.s===0||x.s===1)?x.s:null;
+      if(!x.del&&[1,2,3].indexOf(v)<0&&ev===null&&sv===null)return;
+      var rec={date:String(x.date),v:v,e:ev,s:sv,m:(x.m===0||x.m===1)?x.m:null,note:String(x.note||""),updated:+x.updated||1};
       if(x.del)rec.del=1;
       var i=data.findIndex(function(r){return r.date===rec.date});
       if(i<0){data.push(rec);changed=true}
