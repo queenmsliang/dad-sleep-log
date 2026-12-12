@@ -8,14 +8,14 @@
 :root{
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
   --bg:#eef0f5;--card:#fff;--ink:#1d2433;--sub:#5d667a;--line:#d7dbe5;
-  --s1:#2f7a68;--s2:#b27a1c;--s3:#a23d52;--s1t:#dcf0ea;--s2t:#f6ebd3;--s3t:#f5dde2;
+  --s1:#2f7a68;--s2:#b27a1c;--s3:#a23d52;--sun:#f0b400;--s1t:#dcf0ea;--s2t:#f6ebd3;--s3t:#f5dde2;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#111622;--card:#1a2132;--ink:#e8ebf4;--sub:#9aa3b8;--line:#2c3550;
-  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}}
+  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--sun:#ffd34d;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}}
 :root[data-theme="dark"]{--bg:#111622;--card:#1a2132;--ink:#e8ebf4;--sub:#9aa3b8;--line:#2c3550;
-  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}
+  --s1:#5fc2a8;--s2:#e0b25a;--s3:#e8808f;--sun:#ffd34d;--s1t:#173a33;--s2t:#3b2f15;--s3t:#43212b;color-scheme:dark;}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -58,6 +58,14 @@ textarea{resize:vertical;min-height:72px}
 .chartbox circle{stroke:var(--card);stroke-width:2}
 .chartbox .mk{fill:var(--ink)}
 .chartbox .sunmk{fill:var(--s2)}
+.chartbox .halo{fill:none;stroke:var(--sun);stroke-width:3}
+.chartbox rect{stroke:var(--card);stroke-width:2}
+.chartbox{position:relative}
+.chartbox .hit{fill:transparent;stroke:none;cursor:pointer}
+.chartbox .hit:focus{outline:none}
+.chartbox .hit:focus-visible{stroke:var(--ink);stroke-width:2}
+.tip{position:absolute;z-index:5;max-width:240px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;font-size:.85rem;line-height:1.45;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip .tt{font-weight:700;margin-bottom:2px}
 .legend{font-size:.8rem;color:var(--sub);margin:8px 0 0}
 summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;line-height:1.4}
 summary .alt{font-weight:400}
@@ -203,7 +211,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     sunL:{zh:"當天白天有沒有曬太陽（選填）",en:"Sunlight during that day (optional)"},
     su1:{zh:"有曬太陽",en:"Got sunlight"},
     su0:{zh:"沒曬太陽",en:"No sunlight"},
-    leg2:{zh:"黃色小圓點代表當天白天有曬太陽。",en:"A yellow dot marks a day with sunlight."},
+    leg2:{zh:"圓點外面的黃色光環，代表當天白天有曬太陽。",en:"A yellow ring around a point marks a day with sunlight."},
     eHelp:{zh:"睡眠記的是前一晚，這裡選的是「哪一天的白天」。例如 12/6 晚上沒睡好，隔天的精神請選 12/7。",en:"Sleep is for the night before; here, pick which day’s daytime you are recording. For example, if the night of Dec 6 was bad, choose Dec 7 for the next day’s energy."},
     edate:{zh:"白天的日期",en:"Date of the day"},
     ecl:{zh:"已清除這天的精神狀態。",en:"Daytime energy cleared."},
@@ -216,7 +224,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
     r7:{zh:"7 天",en:"7 days"},
     r14:{zh:"14 天",en:"14 days"},
     r30:{zh:"30 天",en:"30 days"},
-    leg:{zh:"黑色小方塊代表當天有吃藥；虛線代表中間幾天沒有紀錄。",en:"A small black square marks a day medicine was taken; a dashed line means days with no record."},
+    leg:{zh:"方形的點代表當天有吃藥，圓形的點代表沒吃藥或沒記錄；虛線代表中間幾天沒有紀錄。",en:"A square point means medicine was taken that day; a round point means not taken or not recorded; a dashed line means days with no record."},
     need:{zh:"這段期間還沒有紀錄。",en:"No records in this period."},
     ph:{zh:"例如：半夜起床兩次、吃了藥、咳嗽",en:"e.g. Up twice at night, took medicine, coughing"},
     save:{zh:"儲存紀錄",en:"Save record"},
@@ -281,6 +289,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   }
 
   function mkSvg(n,a){var e=document.createElementNS("http://www.w3.org/2000/svg",n);for(var k in a)e.setAttribute(k,a[k]);return e}
+  function tipLines(r){
+    var L=[fmt(r.date)];
+    if(r.v>=1&&r.v<=3)L.push(plain("o"+r.v));
+    if(r.e>=1&&r.e<=3)L.push(plain("t"+r.e));
+    if(r.m===1||r.m===0)L.push(plain("m"+r.m));
+    if(r.s===1||r.s===0)L.push(plain("su"+r.s));
+    if(r.note)L.push(r.note);
+    return L;
+  }
   function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   function spline(p){
     var n=p.length,m=[],t=[],i,d="M"+p[0].x+" "+p[0].y;
@@ -302,7 +319,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   function drawLine(boxId,fld,pre,hk,showMed,showSun){
     var box=$(boxId);box.innerHTML="";
     document.querySelectorAll(".rng button").forEach(function(b){b.setAttribute("aria-pressed",String(+b.dataset.r===range))});
-    var W=360,H=258,L=72,R=14,Tp=16,Bm=54,pw=W-L-R,ph=H-Tp-Bm,N=range;
+    var W=360,H=250,L=72,R=14,Tp=16,Bm=46,pw=W-L-R,ph=H-Tp-Bm,N=range;
     var x0=L+10,xw=pw-20;
     var now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
     var byDate={};live().forEach(function(r){byDate[r.date]=r});
@@ -338,18 +355,33 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
       svg.appendChild(mkSvg("line",{x1:A.x,y1:A.y,x2:B.x,y2:B.y,"class":"gap"}));
     }
     runs.forEach(function(run){if(run.length>1)svg.appendChild(mkSvg("path",{d:spline(run),"class":"ln"}))});
-    pts.forEach(function(p){
-      svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.val}));
-      if(showMed&&p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-3.5,y:Tp+ph+24,width:7,height:7,rx:1.5,"class":"mk"}));
-    });
-    if(showSun){
-      for(i=0;i<N;i++){
-        var d3=new Date(end);d3.setDate(end.getDate()-(N-1-i));
-        var r3=byDate[ymd(d3)];
-        if(r3&&r3.s===1)svg.appendChild(mkSvg("circle",{cx:x0+i*xw/(N-1),cy:Tp+ph+42,r:4,"class":"sunmk"}));
-      }
+    var tip=document.createElement("div");tip.className="tip";tip.setAttribute("role","tooltip");tip.hidden=true;
+    function hideTip(){tip.hidden=true}
+    function showTip(p){
+      var lines=tipLines(p.r);tip.textContent="";
+      lines.forEach(function(t,k){var e=document.createElement("div");e.textContent=t;if(k===0)e.className="tt";tip.appendChild(e)});
+      tip.hidden=false;
+      var sr=svg.getBoundingClientRect(),br=box.getBoundingClientRect();
+      var px=(sr.left-br.left)+p.x/W*sr.width,py=(sr.top-br.top)+p.y/H*sr.height;
+      var tw=tip.offsetWidth,th=tip.offsetHeight;
+      var left=Math.max(4,Math.min(px-tw/2,br.width-tw-4));
+      var top=py-th-12;if(top<0)top=py+14;
+      tip.style.left=left+"px";tip.style.top=top+"px";
     }
+    pts.forEach(function(p){
+      if(showSun&&p.r.s===1)svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:10.5,"class":"halo"}));
+      if(showMed&&p.r.m===1)svg.appendChild(mkSvg("rect",{x:p.x-5.5,y:p.y-5.5,width:11,height:11,rx:2.5,"class":"p"+p.val}));
+      else svg.appendChild(mkSvg("circle",{cx:p.x,cy:p.y,r:5.5,"class":"p"+p.val}));
+      var hit=mkSvg("circle",{cx:p.x,cy:p.y,r:14,"class":"hit",tabindex:"0",role:"img","aria-label":tipLines(p.r).join(", ")});
+      hit.addEventListener("mouseenter",function(){showTip(p)});
+      hit.addEventListener("mouseleave",hideTip);
+      hit.addEventListener("focus",function(){showTip(p)});
+      hit.addEventListener("blur",hideTip);
+      hit.addEventListener("click",function(ev){ev.stopPropagation();showTip(p)});
+      svg.appendChild(hit);
+    });
     box.appendChild(svg);
+    box.appendChild(tip);
     if(!pts.length){var q=document.createElement("p");q.className="empty";q.textContent=plain("need");box.appendChild(q)}
   }
   function render(){
@@ -534,6 +566,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
   applyLang();
   $("syncUrl").value=syncUrl;
   sync();
+  document.addEventListener("click",function(){document.querySelectorAll(".tip").forEach(function(t){t.hidden=true})});
   document.addEventListener("visibilitychange",function(){if(!document.hidden)sync()});
   setInterval(function(){if(!document.hidden)sync()},30000);
 })();
